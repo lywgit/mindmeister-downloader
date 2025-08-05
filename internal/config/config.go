@@ -2,15 +2,15 @@ package config
 
 import (
 	"os"
-
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
 	MindMeisterEmail    string
 	MindMeisterPassword string
-	OutputDir           string
-	Headless            bool
+	GoogleSignIn        bool
+	OutputDir          string
+	Headless           bool
 }
 
 func Load() (*Config, error) {
@@ -20,8 +20,9 @@ func Load() (*Config, error) {
 	return &Config{
 		MindMeisterEmail:    os.Getenv("MINDMEISTER_EMAIL"),
 		MindMeisterPassword: os.Getenv("MINDMEISTER_PASSWORD"),
-		OutputDir:           getEnvOrDefault("OUTPUT_DIR", "./downloads"),
-		Headless:            getEnvOrDefault("HEADLESS", "true") == "true",
+		GoogleSignIn:        getEnvOrDefault("GOOGLE_SIGNIN", "false") == "true",
+		OutputDir:          getEnvOrDefault("OUTPUT_DIR", "./downloads"),
+		Headless:           getEnvOrDefault("HEADLESS", "true") == "true",
 	}, nil
 }
 
