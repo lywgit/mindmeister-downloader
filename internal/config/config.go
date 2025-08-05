@@ -11,6 +11,9 @@ type Config struct {
 	GoogleSignIn        bool
 	OutputDir          string
 	Headless           bool
+	// API Configuration
+	APIToken           string
+	UseAPI             bool
 }
 
 func Load() (*Config, error) {
@@ -23,6 +26,8 @@ func Load() (*Config, error) {
 		GoogleSignIn:        getEnvOrDefault("GOOGLE_SIGNIN", "false") == "true",
 		OutputDir:          getEnvOrDefault("OUTPUT_DIR", "./downloads"),
 		Headless:           getEnvOrDefault("HEADLESS", "true") == "true",
+		APIToken:           os.Getenv("MINDMEISTER_API_TOKEN"),
+		UseAPI:             getEnvOrDefault("USE_API", "false") == "true",
 	}, nil
 }
 
