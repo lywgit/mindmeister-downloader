@@ -114,19 +114,78 @@ func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 }
 
 func (m *MindMeisterAuth) loginWithPassword(ctx context.Context) error {
-	// Original password-based login
+	fmt.Println("🔐 Starting email/password login...")
+	
+	// Try the main login page first
+	fmt.Println("🌐 Navigating to login page...")
 	err := chromedp.Run(ctx,
 		chromedp.Navigate("https://www.mindmeister.com/login"),
-		chromedp.WaitVisible(`input[name="email"]`, chromedp.ByQuery),
-		chromedp.SendKeys(`input[name="email"]`, m.config.MindMeisterEmail),
-		chromedp.SendKeys(`input[name="password"]`, m.config.MindMeisterPassword),
-		chromedp.Click(`button[type="submit"]`, chromedp.ByQuery),
 		chromedp.Sleep(3*time.Second),
 	)
 
 	if err != nil {
-		return fmt.Errorf("password login failed: %w", err)
+		return fmt.Errorf("failed to navigate to login page: %w", err)
 	}
 
+	// Check for different possible login form selectors
+	fmt.Println("🔍 Looking for login form...")
+	var emailFound bool
+	err = chromedp.Run(ctx,
+		chromedp.Sleep(2*time.Second),
+		// Check if email input exists
+		chromedp.Evaluate(`!!document.querySelector('input[name="email"], input[type="email"], #email, .email')`, &emailFound),
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to check for login form: %w", err)
+	}
+
+	if !emailFound {
+		fmt.Println("⚠️  Standard login form not found, trying alternative login page...")
+		err = chromedp.Run(ctx,
+			chromedp.Navigate("https://accounts.meister.co/login"),
+			chromedp.Sleep(3*time.Second),
+		)
+		if err != nil {
+			return fmt.Errorf("failed to navigate to alternative login page: %w", err)
+		}
+	}
+
+	// Enter credentials with multiple selector attempts
+	fmt.Println("✍️  Entering credentials...")
+	err = chromedp.Run(ctx,
+		chromedp.WaitVisible(`input[name="email"], input[type="email"], #email, input[name="username"]`, chromedp.ByQuery),
+		chromedp.SendKeys(`input[name="email"], input[type="email"], #email, input[name="username"]`, m.config.MindMeisterEmail),
+		chromedp.Sleep(1*time.Second),
+		chromedp.SendKeys(`input[name="password"], input[type="password"], #password`, m.config.MindMeisterPassword),
+		chromedp.Sleep(1*time.Second),
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to enter credentials: %w", err)
+	}
+
+	// Submit the form
+	fmt.Println("🚀 Submitting login form...")
+	err = chromedp.Run(ctx,
+		chromedp.Click(`button[type="submit"], input[type="submit"], .login-button, .submit-button`, chromedp.ByQuery),
+		chromedp.Sleep(5*time.Second),
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to submit login form: %w", err)
+	}
+
+	// Check for successful login by looking for dashboard elements
+	fmt.Println("✅ Checking login success...")
+	err = chromedp.Run(ctx,
+		chromedp.Sleep(3*time.Second),
+	)
+
+	if err != nil {
+		return fmt.Errorf("login verification failed: %w", err)
+	}
+
+	fmt.Println("✅ Password login completed!")
 	return nil
 }

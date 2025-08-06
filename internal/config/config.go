@@ -14,6 +14,7 @@ type Config struct {
 	// API Configuration
 	APIToken           string
 	UseAPI             bool
+	MapIDs             string
 }
 
 func Load() (*Config, error) {
@@ -28,6 +29,7 @@ func Load() (*Config, error) {
 		Headless:           getEnvOrDefault("HEADLESS", "true") == "true",
 		APIToken:           os.Getenv("MINDMEISTER_API_TOKEN"),
 		UseAPI:             getEnvOrDefault("USE_API", "false") == "true",
+		MapIDs:             os.Getenv("MAP_IDS"),
 	}, nil
 }
 

@@ -40,5 +40,12 @@ Thumbs.db
 downloads/
 *.xmind
 
+# Personal data files
+*_maps.txt
+all_*.txt
+downloaded_*.txt
+temp_*.txt
+dashboard_*.html
+
 # Logs
 *.log

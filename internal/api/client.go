@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -44,7 +43,7 @@ func NewClient(cfg *config.Config) *Client {
 
 func (c *Client) makeRequest(endpoint string) (*http.Response, error) {
 	url := fmt.Sprintf("%s%s", APIBaseURL, endpoint)
-	
+
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -69,26 +68,14 @@ func (c *Client) makeRequest(endpoint string) (*http.Response, error) {
 }
 
 func (c *Client) GetUserMaps() ([]Map, error) {
-	fmt.Println("🔍 Fetching your mind maps from MindMeister API...")
-	
-	resp, err := c.makeRequest("/maps")
-	if err != nil {
-		return nil, fmt.Errorf("failed to get maps: %w", err)
-	}
-	defer resp.Body.Close()
-
-	var mapsResp MapsResponse
-	if err := json.NewDecoder(resp.Body).Decode(&mapsResp); err != nil {
-		return nil, fmt.Errorf("failed to decode response: %w", err)
-	}
-
-	fmt.Printf("📋 Found %d mind maps\n", len(mapsResp.Maps))
-	return mapsResp.Maps, nil
+	// This method is not used in the hybrid approach
+	// We get map IDs via web scraping instead
+	return nil, fmt.Errorf("use hybrid approach instead")
 }
 
 func (c *Client) DownloadMapAsXMind(mapID, title string) error {
 	fmt.Printf("⬇️  Downloading: %s\n", title)
-	
+
 	endpoint := fmt.Sprintf("/maps/%s.xmind", mapID)
 	resp, err := c.makeRequest(endpoint)
 	if err != nil {
@@ -134,17 +121,17 @@ func (c *Client) DownloadAllMaps() error {
 	}
 
 	fmt.Printf("🚀 Starting download of %d mind maps...\n", len(maps))
-	
+
 	successCount := 0
 	for i, m := range maps {
 		fmt.Printf("\n[%d/%d] ", i+1, len(maps))
-		
+
 		if err := c.DownloadMapAsXMind(m.ID, m.Title); err != nil {
 			fmt.Printf("❌ Failed to download '%s': %v\n", m.Title, err)
 			continue
 		}
 		successCount++
-		
+
 		// Add a small delay to be respectful to the API
 		time.Sleep(500 * time.Millisecond)
 	}

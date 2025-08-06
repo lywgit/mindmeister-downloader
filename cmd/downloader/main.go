@@ -12,7 +12,7 @@ import (
 func main() {
 	fmt.Println("🚀 MindMeister Downloader Starting...")
 	fmt.Println("=====================================")
-	
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal("Failed to load configuration:", err)
@@ -40,7 +40,7 @@ func main() {
 		} else {
 			fmt.Println("🔐 Using password-based login")
 		}
-		
+
 		if !cfg.Headless {
 			fmt.Println("🌐 Browser window will be visible")
 			fmt.Println("⚠️  You may need to manually complete CAPTCHAs or 2FA")
@@ -48,11 +48,11 @@ func main() {
 			fmt.Println("👻 Running in headless mode")
 			fmt.Println("⚠️  If you encounter CAPTCHAs, set HEADLESS=false in .env")
 		}
-		
+
 		fmt.Println("� Tip: For more reliable downloads, consider using the API:")
 		fmt.Println("   Set USE_API=true and configure MINDMEISTER_API_TOKEN")
 	}
-	
+
 	fmt.Println("�📂 Downloads will be saved to:", cfg.OutputDir)
 	fmt.Println("=====================================")
 
@@ -60,7 +60,7 @@ func main() {
 	downloader := downloader.NewMindMeisterDownloader(cfg, authenticator)
 
 	fmt.Println("🔑 Starting download process...")
-	
+
 	if err := downloader.DownloadAllMindMaps(); err != nil {
 		fmt.Printf("❌ Download failed: %v\n", err)
 		fmt.Println("\n💡 Troubleshooting tips:")
