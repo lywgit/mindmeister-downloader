@@ -4,16 +4,16 @@ A simple tool to download your MindMeister mind maps using the official API.
 
 ## 🚀 Quick Start
 
-### 1. Manual Map ID Extraction
+### 1. Extract Your Map IDs
 
 Since MindMeister has bot detection, you'll need to manually extract your map IDs:
 
 1. **Login to MindMeister** in your browser
 2. **Go to your dashboard** where you can see all your maps
 3. **Zoom out the browser** (Ctrl/Cmd + -) until all maps are visible on screen
-4. **Open Developer Tools** (F12)
-5. **Copy the table HTML** containing your maps
-6. **Use our bookmarklet** or console script to extract map IDs
+4. **Open Developer Tools** (F12) and go to the Console tab
+5. **Copy and paste** the content of `extract_map_ids.js` into the console
+6. **Press Enter** - the script will find your map IDs and copy them to clipboard
 
 ### 2. Get Your API Token
 
@@ -27,7 +27,7 @@ Since MindMeister has bot detection, you'll need to manually extract your map ID
 1. **Clone and setup:**
    ```bash
    git clone <repository>
-   cd scrap_mindmeister
+   cd mindmeister-downloader
    cp .env.example .env
    ```
 
@@ -43,16 +43,16 @@ Since MindMeister has bot detection, you'll need to manually extract your map ID
    go run cmd/downloader/main.go
    ```
 
-## 📚 Map ID Extraction Methods
+## � How to Extract Map IDs
 
-### Method 1: Bookmarklet (Recommended)
-Open `bookmarklet.html` in your browser and drag the bookmarklet to your bookmarks bar.
+Use the provided `extract_map_ids.js` script:
 
-### Method 2: Manual Console Script
-See `JAVASCRIPT_EXTRACTOR.md` for step-by-step instructions.
-
-### Method 3: HTML Parsing
-Copy dashboard HTML and parse manually - see documentation files.
+1. Open MindMeister dashboard in your browser
+2. Zoom out to see all your maps
+3. Open Developer Tools (F12) → Console tab  
+4. Copy and paste the entire content of `extract_map_ids.js`
+5. Press Enter - map IDs will be extracted and copied to clipboard
+6. Paste the result into your `.env` file
 
 ## 📋 Features
 
@@ -75,18 +75,19 @@ Copy dashboard HTML and parse manually - see documentation files.
 ├── internal/
 │   ├── api/                 # API client
 │   └── config/              # Configuration
-├── bookmarklet.html         # Map ID extraction tool
-└── docs/                    # Documentation
+├── extract_map_ids.js       # Map ID extraction script
+└── downloads/               # Downloaded maps
 ```
 
 ## 🛠️ Troubleshooting
 
 - **API Error 401**: Check your API token
-- **API Error 403**: Ensure you have a Personal subscription
+- **API Error 403**: Ensure you have a Personal subscription  
 - **No maps downloaded**: Verify your MAP_IDS in .env file
+- **No map IDs found**: Make sure you're on the dashboard page and try zooming out to load all maps
 
-## 📖 Documentation
+## 📖 Files
 
-- `MAP_ID_DISCOVERY.md` - How to find your map IDs
-- `JAVASCRIPT_EXTRACTOR.md` - Browser console extraction
-- `bookmarklet.html` - Interactive extraction tool
+- `extract_map_ids.js` - Browser console script to extract map IDs from dashboard
+- `.env.example` - Configuration template
+- `README.md` - This documentation

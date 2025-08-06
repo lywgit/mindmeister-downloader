@@ -1,15 +1,15 @@
 package api
 
 import (
-"fmt"
-"io"
-"net/http"
-"os"
-"time"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"time"
 )
 
 const (
-APIBaseURL = "https://www.mindmeister.com/api/v2"
+	APIBaseURL = "https://www.mindmeister.com/api/v2"
 )
 
 type Client struct {
@@ -27,9 +27,9 @@ func NewClient(apiToken string) *Client {
 }
 
 func (c *Client) DownloadMap(mapID, filepath string) error {
-	// Use the export endpoint to get .xmind format
-	url := fmt.Sprintf("%s/maps/%s/export?format=xmind", APIBaseURL, mapID)
-	
+	// Use the correct export endpoint format: /maps/{id}.{file_format}
+	url := fmt.Sprintf("%s/maps/%s.xmind", APIBaseURL, mapID)
+
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
