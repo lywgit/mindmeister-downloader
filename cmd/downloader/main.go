@@ -1,12 +1,12 @@
 package main
 
 import (
-"fmt"
-"log"
-"os"
+	"fmt"
+	"log"
+	"os"
 
-"mindmeister-downloader/internal/api"
-"mindmeister-downloader/internal/config"
+	"mindmeister-downloader/internal/api"
+	"mindmeister-downloader/internal/config"
 )
 
 func main() {

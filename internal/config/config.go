@@ -11,10 +11,10 @@ type Config struct {
 	// API Configuration
 	APIToken string
 	UseAPI   bool
-	
+
 	// Map IDs to download
 	MapIDs []string
-	
+
 	// Download settings
 	OutputDir string
 }
