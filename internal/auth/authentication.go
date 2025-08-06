@@ -30,7 +30,7 @@ func (m *MindMeisterAuth) Login(ctx context.Context) error {
 
 func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 	fmt.Println("Starting Google sign-in process...")
-	
+
 	// Navigate to login page and click Google sign-in
 	fmt.Println("Navigating to MindMeister login page...")
 	err := chromedp.Run(ctx,
@@ -54,7 +54,7 @@ func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 	}
 
 	fmt.Println("Clicked Google sign-in, waiting for Google OAuth page...")
-	
+
 	// Check if we hit a CAPTCHA or verification page
 	var captchaPresent bool
 	err = chromedp.Run(ctx,
@@ -70,7 +70,7 @@ func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 		fmt.Println("The browser is showing a verification challenge (CAPTCHA).")
 		fmt.Println("Please complete the verification manually in the browser window.")
 		fmt.Println("After verification, the login process should continue...")
-		
+
 		// Wait longer for manual CAPTCHA completion
 		fmt.Println("Waiting up to 2 minutes for verification completion...")
 		err = chromedp.Run(ctx,
@@ -98,7 +98,7 @@ func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 	fmt.Println("  - Completing any 2FA verification")
 	fmt.Println("  - Solving any additional CAPTCHAs")
 	fmt.Println("After signing in, the program will continue automatically...")
-	
+
 	// Wait longer for manual completion
 	fmt.Println("Waiting up to 5 minutes for manual login completion...")
 	err = chromedp.Run(ctx,
@@ -115,7 +115,7 @@ func (m *MindMeisterAuth) loginWithGoogle(ctx context.Context) error {
 
 func (m *MindMeisterAuth) loginWithPassword(ctx context.Context) error {
 	fmt.Println("🔐 Starting email/password login...")
-	
+
 	// Try the main login page first
 	fmt.Println("🌐 Navigating to login page...")
 	err := chromedp.Run(ctx,

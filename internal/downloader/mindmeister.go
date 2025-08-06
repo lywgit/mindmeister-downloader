@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
+	"mindmeister-downloader/internal/api"
 	"mindmeister-downloader/internal/auth"
 	"mindmeister-downloader/internal/config"
-	"mindmeister-downloader/internal/api"
 
-	"github.com/chromedp/chromedp"
 	"github.com/chromedp/cdproto/runtime"
+	"github.com/chromedp/chromedp"
 )
 
 type MindMeisterDownloader struct {
@@ -38,7 +38,7 @@ func (m *MindMeisterDownloader) DownloadAllMindMaps() error {
 
 func (m *MindMeisterDownloader) downloadViaAPI() error {
 	fmt.Println("🔗 Using MindMeister API for download...")
-	
+
 	if m.config.APIToken == "" || m.config.APIToken == "your-personal-access-token-here" {
 		return fmt.Errorf("API token not configured. Please set MINDMEISTER_API_TOKEN in your .env file.\nGet your token from: https://www.mindmeister.com/api")
 	}
@@ -70,17 +70,17 @@ func (m *MindMeisterDownloader) downloadViaAPI() error {
 	// Step 2: Use API to download each map
 	fmt.Println("🔗 Step 2: Downloading maps via API...")
 	client := api.NewClient(m.config)
-	
+
 	successCount := 0
 	for i, mindMap := range mindMaps {
 		fmt.Printf("\n[%d/%d] ", i+1, len(mindMaps))
-		
+
 		if err := client.DownloadMapAsXMind(mindMap.ID, mindMap.Title); err != nil {
 			fmt.Printf("❌ Failed to download '%s': %v\n", mindMap.Title, err)
 			continue
 		}
 		successCount++
-		
+
 		// Add a small delay to be respectful
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -91,11 +91,11 @@ func (m *MindMeisterDownloader) downloadViaAPI() error {
 
 func (m *MindMeisterDownloader) downloadSpecificMaps() error {
 	fmt.Println("📋 Using manually specified map IDs...")
-	
+
 	// Parse map IDs from config
 	mapIDStrings := strings.Split(strings.ReplaceAll(m.config.MapIDs, " ", ""), ",")
 	var mindMaps []MindMap
-	
+
 	for _, idStr := range mapIDStrings {
 		if idStr != "" {
 			mindMaps = append(mindMaps, MindMap{
@@ -105,11 +105,11 @@ func (m *MindMeisterDownloader) downloadSpecificMaps() error {
 			})
 		}
 	}
-	
+
 	if len(mindMaps) == 0 {
 		return fmt.Errorf("no valid map IDs found in MAP_IDS. Please check your configuration")
 	}
-	
+
 	fmt.Printf("📋 Found %d map IDs to download\n", len(mindMaps))
 	for _, m := range mindMaps {
 		fmt.Printf("   - %s (ID: %s)\n", m.Title, m.ID)
@@ -117,17 +117,17 @@ func (m *MindMeisterDownloader) downloadSpecificMaps() error {
 
 	// Download each map via API
 	client := api.NewClient(m.config)
-	
+
 	successCount := 0
 	for i, mindMap := range mindMaps {
 		fmt.Printf("\n[%d/%d] ", i+1, len(mindMaps))
-		
+
 		if err := client.DownloadMapAsXMind(mindMap.ID, mindMap.Title); err != nil {
 			fmt.Printf("❌ Failed to download '%s': %v\n", mindMap.Title, err)
 			continue
 		}
 		successCount++
-		
+
 		// Add a small delay to be respectful
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -235,7 +235,7 @@ func (m *MindMeisterDownloader) getMindMapsListViaScraping() ([]MindMap, error) 
 			return nil
 		}),
 	)
-	
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to apply stealth script: %w", err)
 	}
@@ -348,7 +348,7 @@ func (m *MindMeisterDownloader) downloadViaWebScraping() error {
 			return nil
 		}),
 	)
-	
+
 	if err != nil {
 		return fmt.Errorf("failed to apply stealth script: %w", err)
 	}
@@ -384,7 +384,7 @@ type MindMap struct {
 
 func (m *MindMeisterDownloader) getMindMapsList(ctx context.Context) ([]MindMap, error) {
 	var mindMaps []MindMap
-	
+
 	fmt.Println("🔍 Navigating to mind maps dashboard...")
 	err := chromedp.Run(ctx,
 		chromedp.Navigate("https://www.mindmeister.com/folders"),
@@ -397,21 +397,21 @@ func (m *MindMeisterDownloader) getMindMapsList(ctx context.Context) ([]MindMap,
 
 	// Wait for maps to load and extract map information
 	fmt.Println("📋 Extracting mind map information...")
-	
+
 	var mapLinks []string
 	var mapTitles []string
-	
+
 	err = chromedp.Run(ctx,
 		// Wait for mind map elements to be visible
 		chromedp.WaitVisible(`[data-testid="mindmap-card"], .mindmap-item, .map-item, [href*="/maps/"]`, chromedp.ByQuery),
 		chromedp.Sleep(2*time.Second),
-		
+
 		// Extract all links that contain "/maps/" (mind map links)
 		chromedp.Evaluate(`
 			Array.from(document.querySelectorAll('a[href*="/maps/"]')).map(a => a.href)
 		`, &mapLinks),
-		
-		// Extract titles 
+
+		// Extract titles
 		chromedp.Evaluate(`
 			Array.from(document.querySelectorAll('a[href*="/maps/"]')).map(a => 
 				a.textContent || a.title || a.getAttribute('aria-label') || 'Untitled'
@@ -424,7 +424,7 @@ func (m *MindMeisterDownloader) getMindMapsList(ctx context.Context) ([]MindMap,
 	}
 
 	fmt.Printf("🔍 Found %d map links\n", len(mapLinks))
-	
+
 	// Process the extracted links to get map IDs
 	for i, link := range mapLinks {
 		// Extract map ID from URL (e.g., https://www.mindmeister.com/maps/123456789 -> 123456789)
@@ -433,7 +433,7 @@ func (m *MindMeisterDownloader) getMindMapsList(ctx context.Context) ([]MindMap,
 			if i < len(mapTitles) && mapTitles[i] != "" {
 				title = mapTitles[i]
 			}
-			
+
 			mindMaps = append(mindMaps, MindMap{
 				ID:    mapID,
 				Title: title,
@@ -444,12 +444,12 @@ func (m *MindMeisterDownloader) getMindMapsList(ctx context.Context) ([]MindMap,
 
 	// Remove duplicates
 	mindMaps = removeDuplicateMaps(mindMaps)
-	
+
 	fmt.Printf("📋 Processed %d unique mind maps\n", len(mindMaps))
 	for _, m := range mindMaps {
 		fmt.Printf("   - %s (ID: %s)\n", m.Title, m.ID)
 	}
-	
+
 	return mindMaps, nil
 }
 
@@ -458,12 +458,12 @@ func extractMapIDFromURL(url string) string {
 	// Look for patterns like:
 	// https://www.mindmeister.com/maps/123456789
 	// https://www.mindmeister.com/123456789
-	
+
 	// Simple regex-like approach using string operations
 	if idx := strings.Index(url, "/maps/"); idx != -1 {
 		start := idx + 6 // len("/maps/")
 		remaining := url[start:]
-		
+
 		// Find the end of the ID (next slash, question mark, or end of string)
 		end := len(remaining)
 		for i, c := range remaining {
@@ -472,10 +472,10 @@ func extractMapIDFromURL(url string) string {
 				break
 			}
 		}
-		
+
 		return remaining[:end]
 	}
-	
+
 	// Also check for direct ID patterns like /123456789
 	parts := strings.Split(url, "/")
 	for _, part := range parts {
@@ -483,7 +483,7 @@ func extractMapIDFromURL(url string) string {
 			return part
 		}
 	}
-	
+
 	return ""
 }
 
@@ -501,14 +501,14 @@ func isNumeric(s string) bool {
 func removeDuplicateMaps(maps []MindMap) []MindMap {
 	seen := make(map[string]bool)
 	var result []MindMap
-	
+
 	for _, m := range maps {
 		if !seen[m.ID] {
 			seen[m.ID] = true
 			result = append(result, m)
 		}
 	}
-	
+
 	return result
 }
 
