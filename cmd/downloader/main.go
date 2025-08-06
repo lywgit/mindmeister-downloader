@@ -1,81 +1,92 @@
 package main
 
 import (
-	"fmt"
-	"log"
+"fmt"
+"log"
+"os"
 
-	"mindmeister-downloader/internal/auth"
-	"mindmeister-downloader/internal/config"
-	"mindmeister-downloader/internal/downloader"
+"mindmeister-downloader/internal/api"
+"mindmeister-downloader/internal/config"
 )
 
 func main() {
-	fmt.Println("🚀 MindMeister Downloader Starting...")
-	fmt.Println("=====================================")
+	fmt.Println("🗺️  MindMeister Downloader")
+	fmt.Println("=============================")
 
+	// Load configuration
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("Failed to load configuration:", err)
+		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	// Provide user guidance
-	if cfg.UseAPI {
-		fmt.Println("🔗 Using MindMeister API (Recommended)")
-		if cfg.APIToken == "" || cfg.APIToken == "your-personal-access-token-here" {
-			fmt.Println("❌ API token not configured!")
-			fmt.Println("📝 Steps to set up API access:")
-			fmt.Println("   1. Go to https://www.mindmeister.com/api")
-			fmt.Println("   2. Create a Personal Access Token")
-			fmt.Println("   3. Select 'mindmeister.readonly' scope")
-			fmt.Println("   4. Copy the token to MINDMEISTER_API_TOKEN in .env")
-			fmt.Println("   5. Ensure you have a Personal subscription (required for .xmind export)")
-			log.Fatal("Please configure your API token first")
+	// Validate API token
+	if cfg.APIToken == "" {
+		log.Fatal("❌ MINDMEISTER_API_TOKEN is required. Get yours from: https://www.mindmeister.com/api")
+	}
+
+	// Validate map IDs
+	if len(cfg.MapIDs) == 0 {
+		log.Fatal("❌ MAP_IDS is required. Add comma-separated map IDs to your .env file.")
+	}
+
+	// Create output directory
+	if err := os.MkdirAll(cfg.OutputDir, 0755); err != nil {
+		log.Fatalf("Failed to create output directory: %v", err)
+	}
+
+	fmt.Printf("📁 Output directory: %s\n", cfg.OutputDir)
+	fmt.Printf("🔑 Using API token: %s...\n", cfg.APIToken[:min(len(cfg.APIToken), 10)])
+	fmt.Printf("🗺️  Maps to download: %d\n", len(cfg.MapIDs))
+	fmt.Println()
+
+	// List all maps to be downloaded
+	fmt.Println("📋 Maps to download:")
+	for _, mapID := range cfg.MapIDs {
+		fmt.Printf("   - Map_%s (ID: %s)\n", mapID, mapID)
+	}
+	fmt.Println()
+
+	// Create API client
+	client := api.NewClient(cfg.APIToken)
+
+	// Download each map
+	successCount := 0
+	failCount := 0
+
+	for i, mapID := range cfg.MapIDs {
+		fmt.Printf("[%d/%d] ⬇️  Downloading: Map_%s\n", i+1, len(cfg.MapIDs), mapID)
+
+		filename := fmt.Sprintf("Map_%s.xmind", mapID)
+		filepath := fmt.Sprintf("%s/%s", cfg.OutputDir, filename)
+
+		err := client.DownloadMap(mapID, filepath)
+		if err != nil {
+			fmt.Printf("❌ Failed to download 'Map_%s': %v\n", mapID, err)
+			failCount++
+		} else {
+			fmt.Printf("✅ Saved: %s\n", filepath)
+			successCount++
 		}
-		fmt.Println("🔑 API token configured")
+		fmt.Println()
+	}
+
+	// Summary
+	fmt.Println("📊 Download Summary:")
+	fmt.Printf("   ✅ Successful: %d\n", successCount)
+	fmt.Printf("   ❌ Failed: %d\n", failCount)
+	fmt.Printf("   📁 Total files: %d\n", successCount)
+	fmt.Println()
+
+	if successCount > 0 {
+		fmt.Printf("🎉 Download complete! Your maps are saved in: %s\n", cfg.OutputDir)
 	} else {
-		fmt.Println("🌐 Using web scraping mode")
-		if cfg.GoogleSignIn {
-			fmt.Println("📧 Using Google Sign-in mode")
-			fmt.Println("📧 Email:", cfg.MindMeisterEmail)
-		} else {
-			fmt.Println("🔐 Using password-based login")
-		}
-
-		if !cfg.Headless {
-			fmt.Println("🌐 Browser window will be visible")
-			fmt.Println("⚠️  You may need to manually complete CAPTCHAs or 2FA")
-		} else {
-			fmt.Println("👻 Running in headless mode")
-			fmt.Println("⚠️  If you encounter CAPTCHAs, set HEADLESS=false in .env")
-		}
-
-		fmt.Println("� Tip: For more reliable downloads, consider using the API:")
-		fmt.Println("   Set USE_API=true and configure MINDMEISTER_API_TOKEN")
+		fmt.Println("⚠️  No maps were downloaded successfully.")
 	}
+}
 
-	fmt.Println("�📂 Downloads will be saved to:", cfg.OutputDir)
-	fmt.Println("=====================================")
-
-	authenticator := auth.NewMindMeisterAuth(cfg)
-	downloader := downloader.NewMindMeisterDownloader(cfg, authenticator)
-
-	fmt.Println("🔑 Starting download process...")
-
-	if err := downloader.DownloadAllMindMaps(); err != nil {
-		fmt.Printf("❌ Download failed: %v\n", err)
-		fmt.Println("\n💡 Troubleshooting tips:")
-		if !cfg.UseAPI {
-			fmt.Println("   - Consider using API mode (set USE_API=true)")
-			fmt.Println("   - Check CAPTCHA_TROUBLESHOOTING.md for web scraping help")
-			fmt.Println("   - Try setting HEADLESS=false in .env")
-			fmt.Println("   - Ensure you have a stable internet connection")
-		} else {
-			fmt.Println("   - Verify your API token is correct")
-			fmt.Println("   - Ensure you have a Personal subscription")
-			fmt.Println("   - Check your internet connection")
-		}
-		log.Fatal("Exiting due to error")
+func min(a, b int) int {
+	if a < b {
+		return a
 	}
-
-	fmt.Println("✅ Download completed successfully!")
+	return b
 }

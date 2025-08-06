@@ -2,36 +2,44 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	MindMeisterEmail    string
-	MindMeisterPassword string
-	GoogleSignIn        bool
-	OutputDir           string
-	Headless            bool
 	// API Configuration
 	APIToken string
 	UseAPI   bool
-	MapIDs   string
+	
+	// Map IDs to download
+	MapIDs []string
+	
+	// Download settings
+	OutputDir string
 }
 
 func Load() (*Config, error) {
 	// Load .env file if it exists
 	godotenv.Load()
 
-	return &Config{
-		MindMeisterEmail:    os.Getenv("MINDMEISTER_EMAIL"),
-		MindMeisterPassword: os.Getenv("MINDMEISTER_PASSWORD"),
-		GoogleSignIn:        getEnvOrDefault("GOOGLE_SIGNIN", "false") == "true",
-		OutputDir:           getEnvOrDefault("OUTPUT_DIR", "./downloads"),
-		Headless:            getEnvOrDefault("HEADLESS", "true") == "true",
-		APIToken:            os.Getenv("MINDMEISTER_API_TOKEN"),
-		UseAPI:              getEnvOrDefault("USE_API", "false") == "true",
-		MapIDs:              os.Getenv("MAP_IDS"),
-	}, nil
+	config := &Config{
+		APIToken:  os.Getenv("MINDMEISTER_API_TOKEN"),
+		UseAPI:    getEnvOrDefault("USE_API", "true") == "true",
+		OutputDir: getEnvOrDefault("OUTPUT_DIR", "./downloads"),
+	}
+
+	// Parse MAP_IDS
+	mapIDsStr := os.Getenv("MAP_IDS")
+	if mapIDsStr != "" {
+		config.MapIDs = strings.Split(mapIDsStr, ",")
+		// Trim whitespace from each ID
+		for i, id := range config.MapIDs {
+			config.MapIDs[i] = strings.TrimSpace(id)
+		}
+	}
+
+	return config, nil
 }
 
 func getEnvOrDefault(key, defaultValue string) string {

@@ -1,89 +1,92 @@
-# MindMeister Downloader
+# 🗺️ MindMeister Downloader
 
-Automatically download your mind maps from MindMeister as .xmind files.
+A simple tool to download your MindMeister mind maps using the official API.
 
-## Two Approaches Available
+## 🚀 Quick Start
 
-### 🔗 API Access (Recommended)
-- ✅ More reliable and faster
-- ✅ No CAPTCHA issues
-- ✅ Direct .xmind downloads
-- ⚠️ Requires Personal subscription for .xmind export
-- ⚠️ Requires API token setup
+### 1. Manual Map ID Extraction
 
-### 🌐 Web Scraping (Fallback)
-- ⚠️ May encounter CAPTCHAs
-- ⚠️ Requires manual intervention sometimes
-- ✅ Works with any subscription level
-- ✅ No API token needed
+Since MindMeister has bot detection, you'll need to manually extract your map IDs:
 
-## Setup
+1. **Login to MindMeister** in your browser
+2. **Go to your dashboard** where you can see all your maps
+3. **Zoom out the browser** (Ctrl/Cmd + -) until all maps are visible on screen
+4. **Open Developer Tools** (F12)
+5. **Copy the table HTML** containing your maps
+6. **Use our bookmarklet** or console script to extract map IDs
 
-1. Clone the repository
-2. Copy `.env.example` to `.env` and configure your settings
-3. Install dependencies:
-   ```bash
-   go mod tidy
-   ```
+### 2. Get Your API Token
 
-## API Setup (Recommended)
-
-1. Go to [https://www.mindmeister.com/api](https://www.mindmeister.com/api)
+1. Visit https://www.mindmeister.com/api
 2. Create a Personal Access Token
 3. Select the `mindmeister.readonly` scope
-4. Copy the token to your `.env` file:
+4. Copy the token
+
+### 3. Configure and Run
+
+1. **Clone and setup:**
    ```bash
-   MINDMEISTER_API_TOKEN=your-actual-token-here
-   USE_API=true
+   git clone <repository>
+   cd scrap_mindmeister
+   cp .env.example .env
    ```
-5. Ensure you have a Personal subscription (required for .xmind export)
 
-## Web Scraping Setup
+2. **Edit `.env` file:**
+   ```bash
+   MINDMEISTER_API_TOKEN=your_api_token_here
+   MAP_IDS=1234567890,9876543210,1122334455
+   OUTPUT_DIR=./downloads
+   ```
 
-Configure your login credentials in `.env`:
-```bash
-MINDMEISTER_EMAIL=your-email@example.com
-GOOGLE_SIGNIN=true  # if you use Google sign-in
-USE_API=false
-HEADLESS=false  # recommended for manual CAPTCHA solving
-```
+3. **Download your maps:**
+   ```bash
+   go run cmd/downloader/main.go
+   ```
 
-## Usage
+## 📚 Map ID Extraction Methods
 
-```bash
-go run cmd/downloader/main.go
-```
+### Method 1: Bookmarklet (Recommended)
+Open `bookmarklet.html` in your browser and drag the bookmarklet to your bookmarks bar.
 
-## Configuration
+### Method 2: Manual Console Script
+See `JAVASCRIPT_EXTRACTOR.md` for step-by-step instructions.
 
-Set the following environment variables in your `.env` file:
+### Method 3: HTML Parsing
+Copy dashboard HTML and parse manually - see documentation files.
 
-### API Mode
-- `USE_API=true`
-- `MINDMEISTER_API_TOKEN`: Your personal access token
+## 📋 Features
 
-### Web Scraping Mode  
-- `USE_API=false`
-- `MINDMEISTER_EMAIL`: Your MindMeister email
-- `MINDMEISTER_PASSWORD`: Your password (if not using Google sign-in)
-- `GOOGLE_SIGNIN`: Set to true if you use "Sign in with Google"
-- `HEADLESS`: Run browser in headless mode (set to false for manual intervention)
+- ✅ Downloads maps in `.xmind` format
+- ✅ Uses official MindMeister API (no web scraping)
+- ✅ Batch download multiple maps
+- ✅ Handles API rate limiting
+- ✅ Clean, simple codebase
 
-### General
-- `OUTPUT_DIR`: Directory to save downloaded files (default: ./downloads)
-
-## Requirements
+## 🔧 Requirements
 
 - Go 1.21+
-- For web scraping: Chrome/Chromium browser installed
-- For API: Personal subscription for .xmind export
+- MindMeister Personal subscription (required for .xmind export)
+- Personal Access Token
 
-## Troubleshooting
+## 📁 Project Structure
 
-- **API Issues**: Check `MINDMEISTER_API_TOKEN` is correct and you have a Personal subscription
-- **Web Scraping Issues**: See `CAPTCHA_TROUBLESHOOTING.md`
-- **General**: Ensure stable internet connection
+```
+├── cmd/downloader/          # Main application
+├── internal/
+│   ├── api/                 # API client
+│   └── config/              # Configuration
+├── bookmarklet.html         # Map ID extraction tool
+└── docs/                    # Documentation
+```
 
-## Note
+## 🛠️ Troubleshooting
 
-This tool respects MindMeister's terms of service. Make sure you have the right to download your own mind maps. API access is the recommended approach as it's more reliable and officially supported.
+- **API Error 401**: Check your API token
+- **API Error 403**: Ensure you have a Personal subscription
+- **No maps downloaded**: Verify your MAP_IDS in .env file
+
+## 📖 Documentation
+
+- `MAP_ID_DISCOVERY.md` - How to find your map IDs
+- `JAVASCRIPT_EXTRACTOR.md` - Browser console extraction
+- `bookmarklet.html` - Interactive extraction tool

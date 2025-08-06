@@ -1,170 +1,65 @@
 package api
 
 import (
-	"fmt"
-	"io"
-	"net/http"
-	"os"
-	"path/filepath"
-	"time"
-
-	"mindmeister-downloader/internal/config"
+"fmt"
+"io"
+"net/http"
+"os"
+"time"
 )
 
 const (
-	APIBaseURL = "https://www.mindmeister.com/api/v2"
+APIBaseURL = "https://www.mindmeister.com/api/v2"
 )
 
 type Client struct {
-	config     *config.Config
+	apiToken   string
 	httpClient *http.Client
 }
 
-type Map struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-}
-
-type MapsResponse struct {
-	Maps []Map `json:"maps"`
-}
-
-func NewClient(cfg *config.Config) *Client {
+func NewClient(apiToken string) *Client {
 	return &Client{
-		config: cfg,
+		apiToken: apiToken,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
 	}
 }
 
-func (c *Client) makeRequest(endpoint string) (*http.Response, error) {
-	url := fmt.Sprintf("%s%s", APIBaseURL, endpoint)
-
+func (c *Client) DownloadMap(mapID, filepath string) error {
+	// Use the export endpoint to get .xmind format
+	url := fmt.Sprintf("%s/maps/%s/export?format=xmind", APIBaseURL, mapID)
+	
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		return fmt.Errorf("failed to create request: %w", err)
 	}
 
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.config.APIToken))
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "MindMeister-Downloader/1.0")
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.apiToken))
+	req.Header.Set("Accept", "application/octet-stream")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("request failed: %w", err)
-	}
-
-	if resp.StatusCode >= 400 {
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(body))
-	}
-
-	return resp, nil
-}
-
-func (c *Client) GetUserMaps() ([]Map, error) {
-	// This method is not used in the hybrid approach
-	// We get map IDs via web scraping instead
-	return nil, fmt.Errorf("use hybrid approach instead")
-}
-
-func (c *Client) DownloadMapAsXMind(mapID, title string) error {
-	fmt.Printf("⬇️  Downloading: %s\n", title)
-
-	endpoint := fmt.Sprintf("/maps/%s.xmind", mapID)
-	resp, err := c.makeRequest(endpoint)
-	if err != nil {
-		return fmt.Errorf("failed to download map %s: %w", title, err)
+		return fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
-	// Create output directory if it doesn't exist
-	if err := os.MkdirAll(c.config.OutputDir, 0755); err != nil {
-		return fmt.Errorf("failed to create output directory: %w", err)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("API error %d: %s", resp.StatusCode, resp.Status)
 	}
-
-	// Sanitize filename
-	filename := fmt.Sprintf("%s.xmind", sanitizeFilename(title))
-	filepath := filepath.Join(c.config.OutputDir, filename)
 
 	// Create the file
 	file, err := os.Create(filepath)
 	if err != nil {
-		return fmt.Errorf("failed to create file %s: %w", filepath, err)
+		return fmt.Errorf("failed to create file: %w", err)
 	}
 	defer file.Close()
 
 	// Copy the response body to the file
 	_, err = io.Copy(file, resp.Body)
 	if err != nil {
-		return fmt.Errorf("failed to write file %s: %w", filepath, err)
+		return fmt.Errorf("failed to write file: %w", err)
 	}
 
-	fmt.Printf("✅ Saved: %s\n", filepath)
 	return nil
-}
-
-func (c *Client) DownloadAllMaps() error {
-	maps, err := c.GetUserMaps()
-	if err != nil {
-		return err
-	}
-
-	if len(maps) == 0 {
-		fmt.Println("📭 No mind maps found in your account")
-		return nil
-	}
-
-	fmt.Printf("🚀 Starting download of %d mind maps...\n", len(maps))
-
-	successCount := 0
-	for i, m := range maps {
-		fmt.Printf("\n[%d/%d] ", i+1, len(maps))
-
-		if err := c.DownloadMapAsXMind(m.ID, m.Title); err != nil {
-			fmt.Printf("❌ Failed to download '%s': %v\n", m.Title, err)
-			continue
-		}
-		successCount++
-
-		// Add a small delay to be respectful to the API
-		time.Sleep(500 * time.Millisecond)
-	}
-
-	fmt.Printf("\n🎉 Download complete! %d/%d maps downloaded successfully\n", successCount, len(maps))
-	return nil
-}
-
-// sanitizeFilename removes or replaces characters that are invalid in filenames
-func sanitizeFilename(filename string) string {
-	// Replace common problematic characters
-	replacements := map[rune]string{
-		'/':  "_",
-		'\\': "_",
-		':':  "_",
-		'*':  "_",
-		'?':  "_",
-		'"':  "_",
-		'<':  "_",
-		'>':  "_",
-		'|':  "_",
-	}
-
-	var result []rune
-	for _, r := range filename {
-		if replacement, exists := replacements[r]; exists {
-			for _, newR := range replacement {
-				result = append(result, newR)
-			}
-		} else {
-			result = append(result, r)
-		}
-	}
-
-	return string(result)
 }
