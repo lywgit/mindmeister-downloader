@@ -1,59 +1,76 @@
-// MindMeister Map ID Extractor
+// Extract Map IDs from MindMeister Dashboard (IDs only - titles fetched via API)
 // Run this script in your browser's developer console while on the MindMeister dashboard
 
 (function() {
-    console.log('🗺️ MindMeister Map ID Extractor');
-    console.log('================================');
+    console.log('� MindMeister Map ID Extractor');
+    console.log('===============================');
+    console.log('ℹ️  Map titles will be automatically fetched via API during download.');
+    console.log('');
     
-    // Look for map links and data attributes
-    const mapLinks = document.querySelectorAll('a[href*="/map/"], [data-map-id], [data-id*="map"]');
-    const mapIds = new Set();
+    const mapIds = new Set(); // Use Set to avoid duplicates
     
-    // Extract IDs from href attributes
+    // Method 1: Look for checkboxes with map IDs in name attribute
+    const checkboxes = document.querySelectorAll('input[type="checkbox"][name]');
+    checkboxes.forEach(checkbox => {
+        const mapId = checkbox.getAttribute('name');
+        if (mapId && /^\d{8,12}$/.test(mapId)) {
+            mapIds.add(mapId);
+        }
+    });
+    
+    // Method 2: Look for links with /app/map/ pattern
+    const mapLinks = document.querySelectorAll('a[href*="/app/map/"]');
     mapLinks.forEach(link => {
         const href = link.getAttribute('href');
-        if (href && href.includes('/map/')) {
-            const match = href.match(/\/map\/(\d+)/);
+        const match = href.match(/\/app\/map\/(\d+)/);
+        if (match) {
+            mapIds.add(match[1]);
+        }
+    });
+    
+    // Method 3: Look for elements with data-testid="map-row" (table rows)
+    const mapRows = document.querySelectorAll('[data-testid="map-row"]');
+    mapRows.forEach(row => {
+        // Find map ID from checkbox in this row
+        const checkbox = row.querySelector('input[type="checkbox"][name]');
+        if (checkbox) {
+            const mapId = checkbox.getAttribute('name');
+            if (mapId && /^\d{8,12}$/.test(mapId)) {
+                mapIds.add(mapId);
+            }
+        }
+        
+        // Also check for links in this row
+        const link = row.querySelector('a[href*="/app/map/"]');
+        if (link) {
+            const href = link.getAttribute('href');
+            const match = href.match(/\/app\/map\/(\d+)/);
             if (match) {
                 mapIds.add(match[1]);
             }
         }
-        
-        // Extract from data attributes
-        const dataMapId = link.getAttribute('data-map-id');
-        if (dataMapId) {
-            mapIds.add(dataMapId);
-        }
-        
-        // Extract from other possible data attributes
-        const dataId = link.getAttribute('data-id');
-        if (dataId && /^\d+$/.test(dataId)) {
-            mapIds.add(dataId);
-        }
     });
     
-    // Look for any numeric IDs in the page content that look like map IDs
-    const pageText = document.body.innerText;
-    const numericMatches = pageText.match(/\b\d{8,12}\b/g);
-    if (numericMatches) {
-        numericMatches.forEach(id => {
-            if (id.length >= 8) { // MindMeister map IDs are typically 10+ digits
-                mapIds.add(id);
-            }
-        });
-    }
+    // Convert to array and sort
+    const mapsArray = Array.from(mapIds).sort((a, b) => a.localeCompare(b));
     
-    const mapIdArray = Array.from(mapIds);
-    
-    if (mapIdArray.length > 0) {
-        console.log(`✅ Found ${mapIdArray.length} potential map IDs:`);
-        mapIdArray.forEach((id, index) => {
-            console.log(`   ${index + 1}. ${id}`);
+    if (mapsArray.length > 0) {
+        console.log(`✅ Found ${mapsArray.length} map IDs:`);
+        console.log('');
+        
+        mapsArray.forEach((id, index) => {
+            console.log(`   ${index + 1}. ID: ${id}`);
         });
         
-        const mapIdsString = mapIdArray.join(',');
-        console.log('\n📋 Copy this to your .env file:');
+        const mapIdsString = mapsArray.join(',');
+        
+        console.log('');
+        console.log('📋 Add this to your .env file:');
         console.log(`MAP_IDS=${mapIdsString}`);
+        console.log('');
+        console.log(' Summary:');
+        console.log(`   Maps found: ${mapsArray.length}`);
+        console.log('   Map titles will be automatically fetched from the MindMeister API during download.');
         
         // Copy to clipboard if possible
         try {

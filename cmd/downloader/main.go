@@ -25,7 +25,7 @@ func main() {
 	}
 
 	// Validate map IDs
-	if len(cfg.MapIDs) == 0 {
+	if len(cfg.Maps) == 0 {
 		log.Fatal("❌ MAP_IDS is required. Add comma-separated map IDs to your .env file.")
 	}
 
@@ -35,33 +35,52 @@ func main() {
 	}
 
 	fmt.Printf("📁 Output directory: %s\n", cfg.OutputDir)
-	fmt.Printf("🔑 Using API token: %s...\n", cfg.APIToken[:min(len(cfg.APIToken), 10)])
-	fmt.Printf("🗺️  Maps to download: %d\n", len(cfg.MapIDs))
-	fmt.Println()
-
-	// List all maps to be downloaded
-	fmt.Println("📋 Maps to download:")
-	for _, mapID := range cfg.MapIDs {
-		fmt.Printf("   - Map_%s (ID: %s)\n", mapID, mapID)
-	}
+	fmt.Printf("� Output format: %s\n", cfg.OutputFormat)
+	fmt.Printf("�🔑 Using API token: %s...\n", cfg.APIToken[:min(len(cfg.APIToken), 10)])
+	fmt.Printf("🗺️  Maps to download: %d\n", len(cfg.Maps))
 	fmt.Println()
 
 	// Create API client
 	client := api.NewClient(cfg.APIToken)
 
+	// Fetch map titles from API for maps without titles
+	fmt.Println("� Fetching map metadata from API...")
+	for i := range cfg.Maps {
+		if cfg.Maps[i].Title == "" {
+			fmt.Printf("   📡 Fetching title for map %s...", cfg.Maps[i].ID)
+			metadata, err := client.GetMapMetadata(cfg.Maps[i].ID)
+			if err != nil {
+				fmt.Printf(" ❌ Failed: %v\n", err)
+				// Keep the map in the list but with a default title
+				cfg.Maps[i].Title = "Map_" + cfg.Maps[i].ID
+			} else {
+				cfg.Maps[i].Title = metadata.Title
+				fmt.Printf(" ✅ %s\n", metadata.Title)
+			}
+		}
+	}
+	fmt.Println()
+
+	// List all maps to be downloaded
+	fmt.Println("📋 Maps to download:")
+	for _, mapEntry := range cfg.Maps {
+		fmt.Printf("   - %s (ID: %s)\n", mapEntry.Title, mapEntry.ID)
+	}
+	fmt.Println()
+
 	// Download each map
 	successCount := 0
 	failCount := 0
 
-	for i, mapID := range cfg.MapIDs {
-		fmt.Printf("[%d/%d] ⬇️  Downloading: Map_%s\n", i+1, len(cfg.MapIDs), mapID)
+	for i, mapEntry := range cfg.Maps {
+		fmt.Printf("[%d/%d] ⬇️  Downloading: %s\n", i+1, len(cfg.Maps), mapEntry.Title)
 
-		filename := fmt.Sprintf("Map_%s.xmind", mapID)
+		filename := mapEntry.SafeFilename(cfg.OutputFormat)
 		filepath := fmt.Sprintf("%s/%s", cfg.OutputDir, filename)
 
-		err := client.DownloadMap(mapID, filepath)
+		err := client.DownloadMap(mapEntry.ID, filepath, cfg.OutputFormat)
 		if err != nil {
-			fmt.Printf("❌ Failed to download 'Map_%s': %v\n", mapID, err)
+			fmt.Printf("❌ Failed to download '%s': %v\n", mapEntry.Title, err)
 			failCount++
 		} else {
 			fmt.Printf("✅ Saved: %s\n", filepath)

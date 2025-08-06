@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +12,17 @@ import (
 const (
 	APIBaseURL = "https://www.mindmeister.com/api/v2"
 )
+
+type MapMetadata struct {
+	ID          int    `json:"id"`
+	UserID      int    `json:"user_id"`
+	RootID      int    `json:"root_id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Language    string `json:"language"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
 
 type Client struct {
 	apiToken   string
@@ -26,9 +38,9 @@ func NewClient(apiToken string) *Client {
 	}
 }
 
-func (c *Client) DownloadMap(mapID, filepath string) error {
+func (c *Client) DownloadMap(mapID, filepath, format string) error {
 	// Use the correct export endpoint format: /maps/{id}.{file_format}
-	url := fmt.Sprintf("%s/maps/%s.xmind", APIBaseURL, mapID)
+	url := fmt.Sprintf("%s/maps/%s.%s", APIBaseURL, mapID, format)
 
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
@@ -62,4 +74,33 @@ func (c *Client) DownloadMap(mapID, filepath string) error {
 	}
 
 	return nil
+}
+
+func (c *Client) GetMapMetadata(mapID string) (*MapMetadata, error) {
+	url := fmt.Sprintf("%s/maps/%s", APIBaseURL, mapID)
+
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.apiToken))
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, resp.Status)
+	}
+
+	var metadata MapMetadata
+	if err := json.NewDecoder(resp.Body).Decode(&metadata); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &metadata, nil
 }
