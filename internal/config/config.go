@@ -37,7 +37,6 @@ func (m MapEntry) SafeFilename(format string) string {
 type Config struct {
 	// API Configuration
 	APIToken string
-	UseAPI   bool
 
 	// Map entries to download (ID and optional title)
 	Maps []MapEntry
@@ -53,7 +52,6 @@ func Load() (*Config, error) {
 
 	config := &Config{
 		APIToken:     os.Getenv("MINDMEISTER_API_TOKEN"),
-		UseAPI:       getEnvOrDefault("USE_API", "true") == "true",
 		OutputDir:    getEnvOrDefault("OUTPUT_DIR", "./downloads"),
 		OutputFormat: getEnvOrDefault("OUTPUT_FORMAT", "xmind"),
 	}
